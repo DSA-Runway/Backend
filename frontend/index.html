@@ -1,0 +1,2866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSA Runway - Visual DSA Teacher</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,420;0,9..144,560;1,9..144,460&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           DESIGN TOKENS
+           ============================================================ */
+        :root {
+            --bg: #070b11;
+            --bg-raise: #0b111a;
+            --surface: #0f1622;
+            --surface-2: #141d2c;
+            --inset: #05080d;
+            --line: #1d2938;
+            --line-strong: #2b3b51;
+            --text: #e9f0f8;
+            --muted: #93a4b8;
+            --faint: #5f7085;
+            --mint: #5eead4;
+            --sky: #7dd3fc;
+            --amber: #fbbf24;
+            --coral: #fb7185;
+            --violet: #a78bfa;
+            --ink: #06121a;
+            --shadow: 0 18px 50px rgba(2, 6, 12, 0.45);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+            --grad-primary: linear-gradient(135deg, #5eead4, #7dd3fc);
+        }
+
+        * { box-sizing: border-box; }
+
+        /* The `hidden` attribute must always win, even over classes that set
+           display (e.g. .empty uses display:grid) - otherwise "hidden" elements
+           like the empty-state placeholder stay visible alongside the frame. */
+        [hidden] { display: none !important; }
+
+        html { scroll-behavior: smooth; background: var(--bg); }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 8% -4%, rgba(94, 234, 212, 0.07), transparent 34rem),
+                radial-gradient(circle at 96% 6%, rgba(167, 139, 250, 0.07), transparent 30rem),
+                var(--bg);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body.gated { overflow: hidden; }
+
+        button, input { font-family: inherit; }
+        button { cursor: pointer; }
+        button:focus-visible, input:focus-visible {
+            outline: 2px solid rgba(94, 234, 212, 0.6);
+            outline-offset: 2px;
+        }
+        button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+        .kicker, .micro-label {
+            color: var(--mint);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .small { color: var(--muted); font-size: 12px; }
+        .voice-live { color: var(--mint) !important; }
+
+        /* ============================================================
+           AUTH GATE (landing overlay)
+           ============================================================ */
+        #authGate {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background:
+                radial-gradient(circle at 20% 12%, rgba(94, 234, 212, 0.1), transparent 30rem),
+                radial-gradient(circle at 82% 84%, rgba(167, 139, 250, 0.1), transparent 28rem),
+                rgba(5, 8, 13, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        #authGate[hidden] { display: none; }
+
+        .gate-card {
+            width: min(440px, 100%);
+            padding: 44px 40px 32px;
+            text-align: center;
+            background: linear-gradient(165deg, rgba(20, 29, 44, 0.96), rgba(12, 18, 28, 0.96));
+            border: 1px solid var(--line-strong);
+            border-radius: 26px;
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+        }
+
+        .gate-mark {
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 18px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(94, 234, 212, 0.45);
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(94, 234, 212, 0.16), rgba(125, 211, 252, 0.14));
+            box-shadow: 0 0 40px rgba(94, 234, 212, 0.14);
+            color: var(--mint);
+            font-size: 28px;
+            font-weight: 800;
+            transform: rotate(-8deg);
+        }
+
+        .gate-kicker { display: block; margin-bottom: 14px; }
+
+        .gate-card h1 {
+            margin: 0 0 12px;
+            font-family: Fraunces, Georgia, serif;
+            font-weight: 420;
+            font-size: clamp(30px, 5vw, 40px);
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+        }
+
+        .gate-card h1 em { color: var(--mint); font-style: italic; }
+
+        .gate-sub {
+            margin: 0 auto 26px;
+            max-width: 330px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .gate-sub strong { color: var(--text); }
+
+        .gate-primary {
+            width: 100%;
+            padding: 14px 18px;
+            border: 0;
+            border-radius: 14px;
+            background: var(--grad-primary);
+            color: var(--ink);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            box-shadow: 0 14px 34px rgba(94, 234, 212, 0.2);
+            transition: transform 160ms ease, box-shadow 160ms ease;
+        }
+
+        .gate-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 40px rgba(94, 234, 212, 0.28);
+        }
+
+        .gate-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0 14px;
+            color: var(--faint);
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .gate-divider::before, .gate-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--line);
+        }
+
+        /* The "use it without login" escape hatch is intentionally ghosted:
+           present and clickable, but visually recessive. */
+        .gate-ghost {
+            padding: 9px 12px;
+            border: 0;
+            background: transparent;
+            color: var(--faint);
+            font-size: 12px;
+            font-weight: 500;
+            text-decoration: underline dotted rgba(95, 112, 133, 0.6);
+            text-underline-offset: 4px;
+            opacity: 0.55;
+            transition: opacity 160ms ease, color 160ms ease;
+        }
+
+        .gate-ghost:hover:not(:disabled) { opacity: 0.85; color: var(--muted); }
+
+        .gate-note { margin: 18px 0 0; color: var(--faint); font-size: 11px; line-height: 1.5; }
+
+        .gate-error { margin: 12px 0 0; color: var(--coral); font-size: 12px; }
+
+        /* ============================================================
+           APP SHELL
+           ============================================================ */
+        .app-shell {
+            display: grid;
+            grid-template-columns: 216px minmax(0, 1fr);
+            min-height: 100vh;
+        }
+
+        /* ---- Side rail ---- */
+        .side-rail {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 26px 20px 22px;
+            background: linear-gradient(180deg, #0a1018, #070b11);
+            border-right: 1px solid var(--line);
+        }
+
+        .rail-brand { display: flex; align-items: center; gap: 11px; padding-bottom: 40px; }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            flex: 0 0 40px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(94, 234, 212, 0.4);
+            border-radius: 13px;
+            background: linear-gradient(135deg, rgba(94, 234, 212, 0.14), rgba(167, 139, 250, 0.12));
+            color: var(--mint);
+            font-size: 21px;
+            font-weight: 800;
+            transform: rotate(-8deg);
+        }
+
+        .rail-brand strong { display: block; font-size: 16px; letter-spacing: -0.02em; }
+        .rail-brand span { display: block; margin-top: 2px; color: var(--faint); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+
+        .rail-nav { display: grid; gap: 6px; }
+
+        .rail-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 600;
+            transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
+        }
+
+        .rail-link i { color: var(--faint); font-style: normal; font-family: ui-monospace, monospace; font-size: 10px; }
+        .rail-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+        .rail-link.active { color: var(--text); background: rgba(94, 234, 212, 0.07); border-color: rgba(94, 234, 212, 0.18); }
+        .rail-link.active i { color: var(--mint); }
+
+        .rail-bottom { margin-top: auto; }
+        .rail-bottom p { margin: 0 0 14px; max-width: 140px; color: var(--muted); font-family: Fraunces, Georgia, serif; font-size: 15px; font-style: italic; line-height: 1.35; }
+        .rail-caption { color: var(--faint); font-family: ui-monospace, monospace; font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+
+        /* ---- Main column ---- */
+        .main-col {
+            width: min(100%, 1460px);
+            margin: 0 auto;
+            padding: 22px 34px 56px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        /* ---- Topbar ---- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 58px;
+        }
+
+        .topbar-brand { display: none; align-items: center; gap: 10px; }
+        .topbar-brand .brand-mark { width: 34px; height: 34px; flex-basis: 34px; font-size: 17px; }
+        .topbar-brand strong { font-size: 15px; }
+
+        .topbar-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            flex: 0 0 7px;
+            border-radius: 50%;
+            background: var(--mint);
+            box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.12);
+        }
+
+        #lessonStatus {
+            min-width: 0;
+            max-width: 420px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 7px 12px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--muted);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        #lessonStatus.busy { color: var(--amber); border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.07); }
+        #lessonStatus.error { color: var(--coral); border-color: rgba(251, 113, 133, 0.35); background: rgba(251, 113, 133, 0.07); }
+
+        .guest-badge {
+            padding: 5px 10px;
+            border: 1px dashed var(--line-strong);
+            border-radius: 999px;
+            color: var(--faint);
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+
+        .topbar-actions {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .topbar-actions button {
+            padding: 9px 13px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 600;
+            transition: border-color 150ms ease, background 150ms ease;
+        }
+
+        .topbar-actions button:hover { border-color: rgba(94, 234, 212, 0.5); background: rgba(94, 234, 212, 0.06); }
+
+        .user-email {
+            max-width: 170px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--muted);
+            font-size: 11.5px;
+        }
+
+        .lessons-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            z-index: 60;
+            min-width: 300px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 8px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow);
+        }
+
+        .lessons-menu .lesson-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            width: 100%;
+            padding: 11px 12px;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+        }
+
+        .lessons-menu .lesson-item:hover { background: rgba(94, 234, 212, 0.06); border-color: rgba(94, 234, 212, 0.22); }
+        .lessons-menu .lesson-item strong { font-size: 12.5px; color: var(--text); }
+        .lessons-menu .lesson-item span, .lessons-menu .lessons-empty { font-size: 11px; color: var(--muted); }
+        .lessons-menu .lessons-empty { padding: 14px; text-align: center; }
+
+        /* ---- Hero / prompt ---- */
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+            align-items: end;
+            gap: 26px;
+            padding: 26px 28px;
+            background: linear-gradient(150deg, rgba(20, 29, 44, 0.75), rgba(12, 18, 28, 0.6));
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+        }
+
+        .hero-copy h1 {
+            margin: 10px 0 10px;
+            font-family: Fraunces, Georgia, serif;
+            font-weight: 420;
+            font-size: clamp(30px, 3.6vw, 44px);
+            letter-spacing: -0.03em;
+            line-height: 1.02;
+        }
+
+        .hero-copy h1 em { color: var(--mint); font-style: italic; }
+        .hero-copy p { margin: 0; max-width: 380px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+        .hero-form-col { display: grid; gap: 10px; }
+
+        .topic-form { display: grid; }
+
+        .topic-input-wrap {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 6px 6px 14px;
+            background: rgba(3, 7, 12, 0.6);
+            border: 1px solid var(--line-strong);
+            border-radius: 16px;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+
+        .topic-input-wrap:focus-within {
+            border-color: rgba(94, 234, 212, 0.55);
+            box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.09);
+        }
+
+        input, textarea {
+            width: 100%;
+            border: 0;
+            outline: none;
+            background: transparent;
+            color: var(--text);
+            font: inherit;
+            font-size: 13.5px;
+        }
+
+        input::placeholder { color: var(--faint); }
+
+        button.primary, .primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--grad-primary);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 10px 26px rgba(94, 234, 212, 0.16);
+            transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+        }
+
+        button.primary:hover:not(:disabled), .primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+            box-shadow: 0 14px 30px rgba(94, 234, 212, 0.24);
+        }
+
+        #generateBtn::after { content: "↗"; font-size: 15px; font-weight: 800; }
+
+        .hero-suggestions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--faint);
+            font-size: 11px;
+        }
+
+        .prompt-chip, .ghost-button {
+            padding: 6px 11px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+        }
+
+        .prompt-chip:hover, .ghost-button:hover { border-color: rgba(94, 234, 212, 0.5); color: var(--text); background: rgba(94, 234, 212, 0.05); }
+
+        /* ---- Content grid ---- */
+        .content-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 350px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .lesson { display: grid; gap: 20px; min-width: 0; }
+
+        .lesson > .card { min-width: 0; }
+
+        .card {
+            background: linear-gradient(160deg, rgba(20, 29, 44, 0.6), rgba(13, 19, 29, 0.85));
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+        }
+
+        .card-pad { padding: 20px 22px; }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        /* ---- Canvas / stage ---- */
+        .canvas-card { overflow: hidden; }
+
+        .canvas-topline {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 22px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .canvas-topline h2 {
+            margin: 8px 0 3px;
+            font-family: Fraunces, Georgia, serif;
+            font-weight: 460;
+            font-size: clamp(20px, 2.2vw, 26px);
+            letter-spacing: -0.02em;
+            overflow-wrap: anywhere;
+        }
+
+        .canvas-topline p { margin: 0; color: var(--faint); font-size: 11.5px; font-family: ui-monospace, monospace; }
+
+        .canvas-meta { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding-top: 4px; }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--mint);
+            box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.1), 0 0 14px rgba(94, 234, 212, 0.6);
+            animation: pulse-dot 2.4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.7; transform: scale(0.92); }
+            50% { opacity: 1; transform: scale(1.08); }
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 4px 10px;
+            border: 1px solid rgba(94, 234, 212, 0.3);
+            border-radius: 999px;
+            background: rgba(94, 234, 212, 0.07);
+            color: var(--mint);
+            font-size: 10.5px;
+            font-weight: 600;
+        }
+
+        .stage {
+            /* Fixed, definite height: generated PNGs are 1280px-wide replaced
+               elements whose intrinsic size would otherwise blow the card out
+               of its grid column. The image is absolutely centered inside, so
+               the stage never grows past its column and the canvas size stays
+               stable (slideshow-like) between frames. */
+            position: relative;
+            display: grid;
+            place-items: center;
+            min-height: 400px;
+            height: clamp(400px, calc(100vh - 320px), 660px);
+            padding: 20px;
+            background:
+                radial-gradient(circle at 50% 40%, rgba(94, 234, 212, 0.05), transparent 46%),
+                var(--inset);
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        }
+
+        .stage img {
+            /* Absolutely positioned => contributes nothing to the parent's
+               intrinsic width, so a 1280px frame can never push the card out
+               of its column. inset+margin:auto centers it; the max-* caps
+               subtract the 20px insets because percentages resolve against
+               the stage's padding box, not the inset box. */
+            position: absolute;
+            inset: 20px;
+            margin: auto;
+            width: auto;
+            height: auto;
+            max-width: calc(100% - 40px);
+            max-height: calc(100% - 40px);
+            object-fit: contain;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #0a0f16;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        .empty {
+            display: grid;
+            justify-items: center;
+            gap: 8px;
+            max-width: 460px;
+            color: var(--muted);
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .empty-icon {
+            width: 68px;
+            height: 68px;
+            margin-bottom: 8px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(94, 234, 212, 0.28);
+            border-radius: 22px;
+            background: linear-gradient(145deg, rgba(94, 234, 212, 0.12), rgba(167, 139, 250, 0.1));
+            color: var(--mint);
+            font-size: 27px;
+            animation: float 5s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(3deg); }
+        }
+
+        .empty strong { color: var(--text); font-family: Fraunces, Georgia, serif; font-weight: 460; font-size: 18px; }
+        .empty span { font-size: 12.5px; }
+
+        .empty-hint {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            color: var(--faint);
+            font-family: ui-monospace, monospace;
+            font-size: 9.5px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .empty-hint span { color: var(--mint); font-weight: 800; }
+        .empty-hint i { color: var(--violet); font-style: normal; }
+
+        /* Message shown via showStageMessage() (replaces .empty classes). */
+        .stage-note {
+            max-width: 560px;
+            color: var(--muted);
+            text-align: center;
+            line-height: 1.6;
+            font-size: 13.5px;
+        }
+
+        /* ---- Teacher notes + controls ---- */
+        .explanation-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 210px;
+            gap: 24px;
+            padding: 16px 0 18px;
+        }
+
+        .narration {
+            margin: 0;
+            color: var(--text);
+            font-family: Fraunces, Georgia, serif;
+            font-weight: 420;
+            font-size: 17px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .why { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+
+        .state-box { padding-left: 20px; border-left: 1px solid var(--line); }
+
+        .state-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+        .state-list .chip {
+            border-color: var(--line);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--muted);
+            font-size: 10px;
+            max-width: 100%;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: auto auto auto auto minmax(100px, 1fr) auto;
+            align-items: center;
+            gap: 9px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            display: inline-grid;
+            place-items: center;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text);
+            font-size: 15px;
+            transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+        }
+
+        .icon-btn:hover:not(:disabled) { border-color: rgba(94, 234, 212, 0.5); background: rgba(94, 234, 212, 0.06); transform: translateY(-1px); }
+
+        .icon-btn.primary { border: 0; background: var(--grad-primary); color: var(--ink); }
+        .icon-btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+        .progress-track {
+            height: 7px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--mint), var(--sky), var(--violet));
+            transition: width 180ms ease;
+        }
+
+        .meta { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+
+        /* ---- Storyboard rail ---- */
+        .rail-card { padding: 18px 22px 20px; }
+        .rail-card h3 { margin: 6px 0 0; font-family: Fraunces, Georgia, serif; font-weight: 460; font-size: 18px; }
+        .rail-scroll-hint { color: var(--faint); font-size: 10.5px; }
+
+        .frame-rail {
+            display: flex;
+            gap: 9px;
+            min-height: 64px;
+            margin-top: 14px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .frame-dot {
+            flex: 0 0 148px;
+            min-height: 58px;
+            display: grid;
+            align-content: start;
+            gap: 4px;
+            padding: 9px 11px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: transparent;
+            text-align: left;
+            transition: border-color 150ms ease, background 150ms ease;
+        }
+
+        .frame-dot:hover { border-color: rgba(125, 211, 252, 0.5); background: rgba(125, 211, 252, 0.05); }
+
+        .frame-dot.active {
+            border-color: var(--amber);
+            background: rgba(251, 191, 36, 0.08);
+            box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.14);
+        }
+
+        .frame-dot strong { font-size: 12px; color: var(--text); }
+        .frame-dot span {
+            display: block;
+            color: var(--muted);
+            font-size: 10.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ---- Insight drawer ---- */
+        /* Sticky so concept map / voice / chat stay reachable while a long
+           lesson scrolls; the stack scrolls internally if it outgrows the
+           viewport. */
+        .insight-col {
+            display: grid;
+            gap: 16px;
+            min-width: 0;
+            position: sticky;
+            top: 18px;
+            align-self: start;
+            max-height: calc(100vh - 36px);
+        }
+
+        .insight-col .insight-stack {
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .drawer-section { padding: 18px 20px; }
+        .drawer-section + .drawer-section { border-top: 1px solid var(--line); }
+
+        .insight-stack { border-radius: var(--radius-lg); overflow: hidden; }
+
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+        .drawer-head h3 { margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 460; font-size: 17px; }
+
+        .drawer-help { margin: 12px 0 0; color: var(--faint); font-size: 10.5px; line-height: 1.5; }
+
+        .concepts { display: flex; flex-wrap: wrap; gap: 7px; }
+
+        .concepts button {
+            padding: 7px 11px;
+            border: 1px solid rgba(94, 234, 212, 0.24);
+            border-radius: 999px;
+            background: rgba(94, 234, 212, 0.06);
+            color: var(--mint);
+            font-size: 11px;
+            font-weight: 600;
+            transition: border-color 150ms ease, background 150ms ease;
+        }
+
+        .concepts button:hover { border-color: rgba(94, 234, 212, 0.55); background: rgba(94, 234, 212, 0.12); }
+
+        .agent-card { display: flex; align-items: flex-start; gap: 11px; }
+
+        .agent-orb {
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: linear-gradient(135deg, var(--violet), var(--sky));
+            color: var(--ink);
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 0 22px rgba(167, 139, 250, 0.3);
+        }
+
+        .agent-card strong { display: block; margin-bottom: 4px; font-size: 12px; }
+        #agentDecision { color: var(--muted); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+
+        /* ---- Voice ---- */
+        .voice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .voice-actions + .voice-actions { margin-top: 8px; }
+
+        .voice-actions button {
+            min-height: 40px;
+            padding: 9px 10px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text);
+            font-size: 11.5px;
+            font-weight: 600;
+            transition: border-color 150ms ease, background 150ms ease;
+        }
+
+        .voice-actions button:hover:not(:disabled) { border-color: rgba(94, 234, 212, 0.5); background: rgba(94, 234, 212, 0.06); }
+        .voice-actions .primary { min-height: 40px; padding: 9px 10px; font-size: 11.5px; }
+
+        #voiceStatus { display: block; margin-top: 10px; font-size: 11px; line-height: 1.5; }
+
+        /* ---- Doubt chat ---- */
+        .chat {
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            padding-right: 4px;
+        }
+
+        .msg {
+            max-width: 92%;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .msg.user { align-self: flex-end; background: var(--grad-primary); color: var(--ink); font-weight: 600; }
+
+        .msg.agent {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            color: var(--text);
+        }
+
+        .msg.system {
+            align-self: center;
+            max-width: 100%;
+            background: transparent;
+            border: 1px dashed var(--line);
+            color: var(--faint);
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .ask-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line);
+        }
+
+        .ask-row input {
+            min-width: 0;
+            padding: 11px 13px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: rgba(3, 7, 12, 0.5);
+            font-size: 12.5px;
+        }
+
+        .ask-row input:focus { border-color: rgba(94, 234, 212, 0.5); }
+
+        .ask-row .primary { padding: 11px 15px; font-size: 12px; }
+
+        /* ---- Regenerate banner (frontend-injected) ---- */
+        .regen-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 13px 16px;
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            border-radius: var(--radius-md);
+            color: var(--text);
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+
+        /* ---- Footer ---- */
+        .app-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 6px;
+            color: var(--faint);
+            font-size: 10.5px;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 1180px) {
+            .content-grid { grid-template-columns: 1fr; }
+            .insight-col {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: start;
+                position: static;
+                max-height: none;
+            }
+            .insight-col .insight-stack { grid-column: 1 / -1; grid-row: 2; overflow-y: visible; }
+            .explanation-layout { grid-template-columns: 1fr; }
+            .state-box { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+        }
+
+        @media (max-width: 920px) {
+            .app-shell { grid-template-columns: minmax(0, 1fr); }
+            .side-rail {
+                position: static;
+                height: auto;
+                flex-direction: row;
+                align-items: center;
+                gap: 14px;
+                padding: 14px 18px;
+                border-right: 0;
+                border-bottom: 1px solid var(--line);
+            }
+            .rail-brand { padding-bottom: 0; }
+            .rail-nav { display: flex; gap: 6px; margin-left: auto; }
+            .rail-link { padding: 8px 11px; }
+            .rail-link i { display: none; }
+            .rail-bottom { display: none; }
+            .main-col { padding: 18px 18px 48px; }
+            .topbar { justify-content: space-between; }
+            .topbar-brand { display: flex; }
+            .topbar-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+            .hero { grid-template-columns: 1fr; align-items: stretch; }
+            .topbar-status { display: none; }
+        }
+
+        @media (max-width: 680px) {
+            .insight-col { grid-template-columns: 1fr; }
+            .side-rail { flex-wrap: wrap; row-gap: 10px; }
+            .rail-nav { margin-left: 0; width: 100%; order: 3; }
+            .rail-link { flex: 1 1 auto; justify-content: center; }
+            .topbar { flex-wrap: wrap; row-gap: 10px; }
+            .topbar-actions { max-width: 100%; }
+            .user-email { display: none; }
+            .canvas-topline { flex-direction: column; }
+            .stage { min-height: 320px; padding: 16px; }
+            .stage img { max-height: none; min-height: 260px; }
+            .controls { grid-template-columns: repeat(4, 40px); }
+            .progress-track, .meta { grid-column: 1 / -1; }
+            .meta { text-align: right; }
+            .hero { padding: 20px; }
+            .topic-input-wrap { grid-template-columns: 1fr; padding: 8px; }
+            .voice-actions { grid-template-columns: 1fr; }
+            .regen-banner { flex-direction: column; align-items: stretch; }
+            .app-footer { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Landing auth gate: shown immediately, resolved by /config.
+         Guests may ghost through via the de-emphasised link below. -->
+    <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+        <div class="gate-card">
+            <div class="gate-mark" aria-hidden="true">∿</div>
+            <span class="gate-kicker kicker">DSA Runway · Visual DSA Studio</span>
+            <h1 id="gateTitle">Learn algorithms<br><em>in motion.</em></h1>
+            <p class="gate-sub">Create your free account to generate interactive lessons, ask doubts out loud, and keep every lesson in <strong>My Lessons</strong>.</p>
+            <button id="gateLoginBtn" class="gate-primary" type="button" disabled>Sign up with Google</button>
+            <div class="gate-divider"><span>or</span></div>
+            <button id="gateGuestBtn" class="gate-ghost" type="button" disabled>Continue without an account</button>
+            <p class="gate-note" id="gateNote">Checking sign-in options…</p>
+            <p id="gateError" class="gate-error" hidden></p>
+        </div>
+    </div>
+
+    <div class="app-shell">
+        <aside class="side-rail">
+            <div class="rail-brand">
+                <div class="brand-mark" aria-hidden="true">∿</div>
+                <div><strong>DSA Runway</strong><span>Visual DSA Lab</span></div>
+            </div>
+            <nav class="rail-nav" aria-label="Workspace navigation">
+                <a class="rail-link active" href="#studio"><span>01</span>Studio</a>
+                <a class="rail-link" href="#frames"><span>02</span>Frames</a>
+                <a class="rail-link" href="#teacher"><span>03</span>Teacher</a>
+            </nav>
+            <div class="rail-bottom">
+                <p>Make the invisible steps visible.</p>
+                <span class="rail-caption">DSA Visual Lab / 01</span>
+            </div>
+        </aside>
+
+        <main class="main-col">
+            <header class="topbar">
+                <div class="topbar-brand"><span class="brand-mark" aria-hidden="true">∿</span><strong>DSA Runway</strong></div>
+                <div class="topbar-status">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="lessonStatus">No lesson loaded</span>
+                </div>
+                <div class="topbar-actions">
+                    <span id="guestBadge" class="guest-badge" hidden>Guest mode</span>
+                    <button id="myLessonsBtn" type="button" hidden>My Lessons</button>
+                    <button id="loginBtn" type="button" hidden>Login with Google</button>
+                    <span id="userEmail" class="user-email" hidden></span>
+                    <button id="logoutBtn" type="button" hidden>Logout</button>
+                    <div id="myLessonsMenu" class="lessons-menu" hidden></div>
+                </div>
+            </header>
+
+            <section class="hero" id="studio">
+                <div class="hero-copy">
+                    <span class="kicker">Interactive DSA studio</span>
+                    <h1>See the idea<br><em>in motion.</em></h1>
+                    <p>Describe a topic and watch the teacher build a frame-by-frame visual lesson you can interrupt with doubts.</p>
+                </div>
+                <div class="hero-form-col">
+                    <form class="topic-form" id="topicForm">
+                        <div class="topic-input-wrap">
+                            <input id="topicInput" value="Explain BFS traversal on a graph" autocomplete="off" placeholder="e.g. Explain Dijkstra's algorithm">
+                            <button class="primary" id="generateBtn" type="submit">Generate</button>
+                        </div>
+                    </form>
+                    <div class="hero-suggestions">
+                        <span>Popular paths</span>
+                        <button type="button" class="prompt-chip">Binary search</button>
+                        <button type="button" class="prompt-chip">Dijkstra's algorithm</button>
+                        <button id="loadBtn" type="button" class="ghost-button">Load existing</button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="content-grid" id="teacher">
+                <div class="lesson">
+                    <section class="card canvas-card">
+                        <div class="canvas-topline">
+                            <div>
+                                <span class="micro-label">Visual canvas</span>
+                                <h2 id="frameTitle">Ready when you are</h2>
+                                <p id="frameStep">Generate a lesson to begin</p>
+                            </div>
+                            <div class="canvas-meta">
+                                <span class="live-dot" aria-hidden="true"></span>
+                                <span class="chip concept-chip" id="frameConcept">concept</span>
+                            </div>
+                        </div>
+                        <div class="stage" id="stage">
+                            <div class="empty" id="emptyState">
+                                <div class="empty-icon" aria-hidden="true">✦</div>
+                                <strong>A clear path starts with a question.</strong>
+                                <span>Give the teacher a topic and watch the visual story assemble here.</span>
+                                <div class="empty-hint"><span>01</span><i>prompt</i><b>→</b><span>02</span><i>trace</i><b>→</b><span>03</span><i>understand</i></div>
+                            </div>
+                            <img id="frameImg" alt="Current lesson frame" hidden>
+                        </div>
+                    </section>
+
+                    <section class="card card-pad teacher-card">
+                        <div class="card-head">
+                            <span class="micro-label">Teacher notes</span>
+                            <span class="small">✳</span>
+                        </div>
+                        <div class="explanation-layout">
+                            <div>
+                                <p class="narration" id="narration">The explanation will appear here.</p>
+                                <div class="why" id="why"></div>
+                            </div>
+                            <div class="state-box">
+                                <span class="micro-label">Current state</span>
+                                <div class="state-list" id="stateList"></div>
+                            </div>
+                        </div>
+                        <div class="controls">
+                            <button class="icon-btn" type="button" title="Previous frame" id="prevBtn">←</button>
+                            <button class="icon-btn primary" type="button" title="Play or pause" id="playBtn">▶</button>
+                            <button class="icon-btn" type="button" title="Next frame" id="nextBtn">→</button>
+                            <button class="icon-btn" type="button" title="Restart lesson" id="resetBtn">↺</button>
+                            <div class="progress-track"><div class="progress-fill" id="progress"></div></div>
+                            <span class="meta" id="progressText">0 / 0</span>
+                        </div>
+                    </section>
+
+                    <section class="card rail-card" id="frames">
+                        <div class="card-head">
+                            <div>
+                                <span class="micro-label">Storyboard</span>
+                                <h3>Follow the thread</h3>
+                            </div>
+                            <span class="rail-scroll-hint">Scroll to explore frames</span>
+                        </div>
+                        <div class="frame-rail" id="frameRail"></div>
+                    </section>
+                </div>
+
+                <aside class="insight-col">
+                    <section class="card insight-stack">
+                        <section class="drawer-section">
+                            <div class="drawer-head"><span class="micro-label">Concept map</span><span class="small">↗</span></div>
+                            <div class="concepts" id="concepts"></div>
+                            <p class="drawer-help">Concepts become active as the lesson unfolds. Click one to jump.</p>
+                        </section>
+                        <section class="drawer-section">
+                            <div class="drawer-head"><span class="micro-label">Live guide</span><span class="small">✦ online</span></div>
+                            <div class="agent-card">
+                                <div class="agent-orb" aria-hidden="true">✦</div>
+                                <div>
+                                    <strong>Teacher agent</strong>
+                                    <div id="agentDecision">Waiting for a question.</div>
+                                </div>
+                            </div>
+                        </section>
+                        <section class="drawer-section voice-panel">
+                            <div class="drawer-head"><span class="micro-label">Voice studio</span><span class="small">♪</span></div>
+                            <div class="voice-actions">
+                                <button class="primary" id="voiceBtn" type="button">Start Voice</button>
+                                <button id="explainBtn" type="button">Explain Frame</button>
+                            </div>
+                            <div class="voice-actions">
+                                <button id="manualNavBtn" type="button" title="Toggle auto-explain on navigation">Manual nav: Off</button>
+                                <button id="explainFrameBtn" type="button" title="Explain the current frame now">Explain this frame</button>
+                            </div>
+                            <span class="small" id="voiceStatus">Voice off</span>
+                        </section>
+                        <section class="drawer-section doubt-section">
+                            <div class="drawer-head"><span class="micro-label">Ask the teacher</span><span class="small">?</span></div>
+                            <div class="chat" id="chat"></div>
+                            <form class="ask-row" id="askForm">
+                                <input id="questionInput" autocomplete="off" placeholder="Ask a doubt about this lesson">
+                                <button class="primary" id="askBtn" type="submit">Ask</button>
+                            </form>
+                        </section>
+                    </section>
+                </aside>
+            </div>
+
+            <footer class="app-footer">
+                <span>DSA Runway · Lessons are generated live by AI agents - verify critical steps.</span>
+                <span>Frames expire with the session · Saved lessons persist under My Lessons.</span>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        // The UI is always served by the FastAPI backend itself, so every API
+        // call stays same-origin (http://127.0.0.1:8000 or http://localhost:8000).
+        // No deployed backend URL is used. window.API_BASE_URL remains as an
+        // optional override for a split frontend/backend deployment.
+        function resolveApiBase() {
+            const configured = window.API_BASE_URL || "";
+            if (configured) return configured.replace(/\/$/, "");
+            return "";
+        }
+
+        const API_BASE = resolveApiBase();
+
+        // Session management
+        let sessionId = localStorage.getItem('dsarunway_session_id');
+        let sessionExpiry = localStorage.getItem('dsarunway_session_expiry');
+
+        // Signed, expiring token authorizing frame <img> loads for this session.
+        let frameToken = null;          // { exp, sig }
+        let frameTokenTimer = null;
+
+        // Check if session is expired
+        if (sessionId && sessionExpiry) {
+            const expiryDate = new Date(sessionExpiry);
+            if (expiryDate < new Date()) {
+                console.log('[Session] Expired, clearing...');
+                sessionId = null;
+                localStorage.removeItem('dsarunway_session_id');
+                localStorage.removeItem('dsarunway_session_expiry');
+            }
+        }
+
+        let overview = null;
+        let currentFrame = null;
+        let playing = false;
+        let playTimer = null;
+        let cacheToken = Date.now();
+        let requestMode = "idle";
+        let lastError = false;
+        let suppressAskSubmit = false;
+        let doubtEnabled = false;
+        let explanationFrozen = false;
+        // Auto (default): a frame auto-explains the first time it is reached.
+        // Manual: free seeking with no auto-explain; explain on demand instead.
+        let manualNavMode = false;
+        let voiceExplainPending = false;
+        let voiceSocket = null;
+        let voiceSocketReady = false;
+        let voiceMicActive = false;
+        let voiceLastError = "";
+        let voiceBusy = false;
+        let audioContext = null;
+        let micStream = null;
+        let micSource = null;
+        let micProcessor = null;
+        let speechRecognition = null;
+        let rawMicStreaming = false;
+        let playbackTime = 0;
+
+        // Auth state (Supabase). Populated after /config fetch + auth init.
+        let supabaseClient = null;
+        let authEnabled = false;
+        let authToken = null;
+        let authUser = null;
+
+        // Auth gate: until the visitor signs in (or explicitly ghosts through as
+        // a guest), the landing overlay stays up and no app session is created.
+        // The guest choice is remembered per tab so reloads aren't nagged.
+        let sessionStarted = false;
+        let guestMode = false;
+        const GUEST_FLAG_KEY = "dsarunway_guest_mode";
+
+        const el = {
+            lessonStatus: document.getElementById("lessonStatus"),
+            topicForm: document.getElementById("topicForm"),
+            topicInput: document.getElementById("topicInput"),
+            generateBtn: document.getElementById("generateBtn"),
+            loadBtn: document.getElementById("loadBtn"),
+            frameTitle: document.getElementById("frameTitle"),
+            frameStep: document.getElementById("frameStep"),
+            frameConcept: document.getElementById("frameConcept"),
+            frameImg: document.getElementById("frameImg"),
+            emptyState: document.getElementById("emptyState"),
+            narration: document.getElementById("narration"),
+            why: document.getElementById("why"),
+            stateList: document.getElementById("stateList"),
+            prevBtn: document.getElementById("prevBtn"),
+            playBtn: document.getElementById("playBtn"),
+            nextBtn: document.getElementById("nextBtn"),
+            resetBtn: document.getElementById("resetBtn"),
+            progress: document.getElementById("progress"),
+            progressText: document.getElementById("progressText"),
+            frameRail: document.getElementById("frameRail"),
+            concepts: document.getElementById("concepts"),
+            agentDecision: document.getElementById("agentDecision"),
+            voiceBtn: document.getElementById("voiceBtn"),
+            explainBtn: document.getElementById("explainBtn"),
+            voiceStatus: document.getElementById("voiceStatus"),
+            chat: document.getElementById("chat"),
+            askForm: document.getElementById("askForm"),
+            questionInput: document.getElementById("questionInput"),
+            askBtn: document.getElementById("askBtn"),
+            manualNavBtn: document.getElementById("manualNavBtn"),
+            explainFrameBtn: document.getElementById("explainFrameBtn"),
+            loginBtn: document.getElementById("loginBtn"),
+            logoutBtn: document.getElementById("logoutBtn"),
+            userEmail: document.getElementById("userEmail"),
+            myLessonsBtn: document.getElementById("myLessonsBtn"),
+            myLessonsMenu: document.getElementById("myLessonsMenu"),
+            authGate: document.getElementById("authGate"),
+            gateLoginBtn: document.getElementById("gateLoginBtn"),
+            gateGuestBtn: document.getElementById("gateGuestBtn"),
+            gateError: document.getElementById("gateError"),
+            gateNote: document.getElementById("gateNote"),
+            guestBadge: document.getElementById("guestBadge"),
+        };
+
+
+        function authHeaders(extra = {}) {
+            const headers = {
+                "Content-Type": "application/json",
+                ...extra,
+            };
+            if (authToken) {
+                headers["Authorization"] = `Bearer ${authToken}`;
+            }
+            return headers;
+        }
+
+        async function refreshAuthToken() {
+            if (!supabaseClient) return null;
+            try {
+                const { data } = await supabaseClient.auth.getSession();
+                authToken = data && data.session ? data.session.access_token : null;
+                return authToken;
+            } catch (err) {
+                console.warn('[Auth] Token refresh failed:', err);
+                return null;
+            }
+        }
+
+        // --- Signed frame URLs (W4.4) ---
+        // Fetch (and cache) a signed token so <img> requests to /frames/... are
+        // authorized. Refreshes lazily when missing/near expiry, and proactively
+        // on a timer so navigation always has a valid signature.
+        async function ensureFrameToken(force = false) {
+            if (!sessionId) return null;
+            const stillFresh = frameToken && (frameToken.exp * 1000 - Date.now() > 120000);
+            if (!force && stillFresh) return frameToken;
+            try {
+                const t = await api(`/session/${sessionId}/frame-token`);
+                frameToken = { exp: t.exp, sig: t.sig };
+                if (frameTokenTimer) clearTimeout(frameTokenTimer);
+                const refreshInMs = Math.max(60, (t.ttl || 3600) - 120) * 1000;
+                frameTokenTimer = setTimeout(() => ensureFrameToken(true), refreshInMs);
+                return frameToken;
+            } catch (err) {
+                console.warn('[Frames] token fetch failed:', err);
+                return frameToken;
+            }
+        }
+
+        function frameSig() {
+            return frameToken
+                ? `&exp=${frameToken.exp}&sig=${encodeURIComponent(frameToken.sig)}`
+                : "";
+        }
+
+        async function api(path, options = {}, _retried = false) {
+            // Ensure we have a valid session
+            if (!sessionId) {
+                await createSession();
+            }
+
+            const url = `${API_BASE}${path}`;
+            const res = await fetch(url, {
+                ...options,
+                headers: authHeaders({
+                    "X-Session-ID": sessionId,
+                    ...(options.headers || {}),
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                // Expired/invalid auth token: try refreshing once, then retry.
+                if (res.status === 401 && authToken && !_retried) {
+                    const refreshed = await refreshAuthToken();
+                    if (refreshed) {
+                        return api(path, options, true);
+                    }
+                }
+                // If app session is invalid, create a new one and retry.
+                // Case-insensitive: the backend's 401 details are
+                // "Session expired or invalid." / "Session ID required.".
+                if (res.status === 401 && data.detail && String(data.detail).toLowerCase().includes('session')) {
+                    console.log('[Session] Invalid or expired, creating new session...');
+                    await createSession();
+                    return api(path, options, _retried);
+                }
+                throw new Error(formatApiError(data.detail || data.error || "Request failed"));
+            }
+            return data;
+        }
+
+        async function createSession() {
+            try {
+                const url = `${API_BASE}/session/create`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                });
+                const data = await res.json();
+
+                if (res.ok && data.session_id) {
+                    sessionId = data.session_id;
+                    sessionExpiry = data.expires_at;
+                    // New session id ⇒ any cached frame token is stale.
+                    frameToken = null;
+                    if (frameTokenTimer) { clearTimeout(frameTokenTimer); frameTokenTimer = null; }
+                    localStorage.setItem('dsarunway_session_id', sessionId);
+                    localStorage.setItem('dsarunway_session_expiry', sessionExpiry);
+                    console.log('[Session] Created:', sessionId, 'Expires:', sessionExpiry);
+                } else {
+                    throw new Error('Failed to create session');
+                }
+            } catch (error) {
+                console.error('[Session] Creation failed:', error);
+                throw error;
+            }
+        }
+
+        async function getSessionInfo() {
+            try {
+                const data = await api('/session/info');
+                console.log('[Session] Info:', data);
+                return data;
+            } catch (error) {
+                console.error('[Session] Failed to get info:', error);
+                return null;
+            }
+        }
+
+        // ---------- Auth gate (landing overlay) ----------
+
+        // Reject after `ms` if `promise` hasn't settled, so a hanging network
+        // call (Supabase outage, backend cold start) can never leave the gate
+        // stuck in its "Checking sign-in options…" loading state.
+        function withTimeout(promise, ms) {
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error("timed out")), ms);
+                promise.then(
+                    (value) => { clearTimeout(timer); resolve(value); },
+                    (err) => { clearTimeout(timer); reject(err); },
+                );
+            });
+        }
+
+        function gateIsOpen() {
+            return el.authGate && !el.authGate.hidden;
+        }
+
+        function openGate() {
+            el.authGate.hidden = false;
+            document.body.classList.add("gated");
+            el.gateLoginBtn.disabled = false;
+            el.gateGuestBtn.disabled = false;
+            el.gateError.hidden = true;
+            if (el.gateNote) {
+                el.gateNote.textContent = "Guest sessions stay on this device and aren't saved to My Lessons.";
+            }
+        }
+
+        function hideGate() {
+            el.authGate.hidden = true;
+            document.body.classList.remove("gated");
+        }
+
+        function enterGuestMode(persist = true) {
+            guestMode = true;
+            if (persist) {
+                try { sessionStorage.setItem(GUEST_FLAG_KEY, "1"); } catch (err) { /* storage may be unavailable */ }
+            }
+            el.guestBadge.hidden = false;
+            hideGate();
+            startAppSession();
+        }
+
+        // Creates (or validates) the app session exactly once - after the gate
+        // has been resolved by sign-in or an explicit guest choice.
+        async function startAppSession() {
+            if (sessionStarted) return;
+            sessionStarted = true;
+            try {
+                if (!sessionId) {
+                    console.log('[App] No session found, creating new session...');
+                    await createSession();
+                } else {
+                    console.log('[App] Existing session found:', sessionId);
+                    // Verify session is still valid
+                    const info = await getSessionInfo();
+                    if (info) {
+                        console.log('[App] Session is valid, expires:', info.expires_at);
+                    }
+                }
+            } catch (error) {
+                console.error('[App] Session initialization failed:', error);
+            }
+        }
+
+        // ---------- Authentication (Supabase) ----------
+
+        async function initAuth() {
+            let config;
+            try {
+                // A cold-starting or unreachable backend must not hold the gate
+                // in its loading state: bound the config fetch and fail open
+                // (anonymous) on timeout or a non-JSON error page.
+                const controller = new AbortController();
+                const abortTimer = setTimeout(() => controller.abort(), 6000);
+                try {
+                    const res = await fetch(`${API_BASE}/config`, { signal: controller.signal });
+                    config = await res.json();
+                } finally {
+                    clearTimeout(abortTimer);
+                }
+            } catch (err) {
+                console.log('[Auth] No /config; running anonymous.', err);
+                hideGate();
+                startAppSession();
+                return;
+            }
+
+            authEnabled = Boolean(config && config.auth_enabled && config.supabase_url && config.supabase_anon_key);
+            if (!authEnabled) {
+                console.log('[Auth] Auth disabled; anonymous-only mode.');
+                hideGate();
+                startAppSession();
+                return;
+            }
+
+            if (!window.supabase || !window.supabase.createClient) {
+                console.warn('[Auth] Supabase JS not loaded; staying anonymous.');
+                authEnabled = false;
+                hideGate();
+                startAppSession();
+                return;
+            }
+
+            supabaseClient = window.supabase.createClient(config.supabase_url, config.supabase_anon_key);
+
+            // Pick up an existing session (also handles the #access_token redirect
+            // hash). A Supabase outage can hang this lookup, so race it with a
+            // short timer and continue signed-out - the guest escape stays usable.
+            let existingSession = null;
+            let authLookupFailed = false;
+            try {
+                const result = await withTimeout(supabaseClient.auth.getSession(), 5000);
+                existingSession = result && result.data ? result.data.session : null;
+            } catch (err) {
+                console.warn('[Auth] Session lookup failed or timed out; continuing signed out.', err);
+                authLookupFailed = true;
+            }
+            applyAuthSession(existingSession);
+
+            supabaseClient.auth.onAuthStateChange((_event, session) => {
+                applyAuthSession(session);
+            });
+
+            el.loginBtn.addEventListener("click", loginWithGoogle);
+            el.logoutBtn.addEventListener("click", logout);
+            el.myLessonsBtn.addEventListener("click", toggleMyLessons);
+            document.addEventListener("click", (e) => {
+                if (!el.myLessonsMenu.hidden &&
+                    !el.myLessonsMenu.contains(e.target) &&
+                    e.target !== el.myLessonsBtn) {
+                    el.myLessonsMenu.hidden = true;
+                }
+            });
+
+            renderAuthUI();
+
+            // Gate decision: signed-in visitors go straight through; returning
+            // guests (this tab) skip the gate; everyone else must sign up first.
+            if (authUser) {
+                hideGate();
+            } else if (sessionStorage.getItem(GUEST_FLAG_KEY) === "1") {
+                enterGuestMode(false);
+            } else {
+                openGate();
+                if (authLookupFailed) {
+                    el.gateNote.textContent =
+                        "Sign-in is slow or unavailable right now - you can continue as a guest meanwhile.";
+                }
+            }
+        }
+
+        function applyAuthSession(session) {
+            const wasLoggedOut = !authUser;
+            authToken = session ? session.access_token : null;
+            authUser = session ? session.user : null;
+            renderAuthUI();
+            // Signed in (fresh login or returning from the OAuth redirect):
+            // lift the gate and let the app start.
+            if (authUser) {
+                hideGate();
+            }
+            // On a fresh login, offer to claim the current anonymous lesson.
+            if (wasLoggedOut && authUser && overview && sessionId) {
+                claimCurrentSession();
+            }
+        }
+
+        function renderAuthUI() {
+            if (!authEnabled) return;
+            const loggedIn = Boolean(authUser);
+            el.loginBtn.hidden = loggedIn;
+            el.logoutBtn.hidden = !loggedIn;
+            el.myLessonsBtn.hidden = !loggedIn;
+            el.userEmail.hidden = !loggedIn;
+            el.guestBadge.hidden = loggedIn || !guestMode;
+            if (loggedIn) {
+                el.userEmail.textContent = authUser.email || "Signed in";
+            } else {
+                el.myLessonsMenu.hidden = true;
+            }
+        }
+
+        async function loginWithGoogle() {
+            if (!supabaseClient) return;
+            await supabaseClient.auth.signInWithOAuth({
+                provider: "google",
+                options: { redirectTo: window.location.origin + window.location.pathname },
+            });
+        }
+
+        async function logout() {
+            if (!supabaseClient) return;
+            await supabaseClient.auth.signOut();
+            authToken = null;
+            authUser = null;
+            renderAuthUI();
+        }
+
+        async function claimCurrentSession() {
+            try {
+                await api(`/session/${sessionId}/claim`, { method: "POST" });
+                console.log('[Auth] Claimed current session for user.');
+            } catch (err) {
+                console.warn('[Auth] Claim failed (non-fatal):', err.message);
+            }
+        }
+
+        async function toggleMyLessons() {
+            if (!el.myLessonsMenu.hidden) {
+                el.myLessonsMenu.hidden = true;
+                return;
+            }
+            el.myLessonsMenu.innerHTML = '<div class="lessons-empty">Loading...</div>';
+            el.myLessonsMenu.hidden = false;
+            try {
+                const data = await api('/user/sessions');
+                renderMyLessons(data.sessions || []);
+            } catch (err) {
+                el.myLessonsMenu.innerHTML = `<div class="lessons-empty">${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        function renderMyLessons(sessions) {
+            el.myLessonsMenu.innerHTML = "";
+            if (!sessions.length) {
+                el.myLessonsMenu.innerHTML = '<div class="lessons-empty">No saved lessons yet.</div>';
+                return;
+            }
+            sessions.forEach((s) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "lesson-item";
+                const when = s.last_accessed ? new Date(s.last_accessed).toLocaleString() : "";
+                btn.innerHTML =
+                    `<strong>${escapeHtml(s.topic || "Untitled lesson")}</strong>` +
+                    `<span>${escapeHtml(s.status || "")}${when ? " &middot; " + escapeHtml(when) : ""}</span>`;
+                btn.addEventListener("click", () => {
+                    el.myLessonsMenu.hidden = true;
+                    resumeSession(s.session_id, s.topic);
+                });
+                el.myLessonsMenu.appendChild(btn);
+            });
+        }
+
+        function setRequestMode(mode, label = "") {
+            requestMode = mode;
+            const busy = mode !== "idle";
+            const generating = mode === "generating";
+            const explaining = mode === "explaining";
+            const lessonLoaded = Boolean(overview && currentFrame);
+            const canAskDoubts = lessonLoaded && doubtEnabled;
+            const canExplain = lessonLoaded;
+
+            el.topicInput.disabled = busy;
+            el.generateBtn.disabled = busy;
+            el.loadBtn.disabled = busy;
+            el.askBtn.disabled = busy || !canAskDoubts;
+            el.questionInput.disabled = busy || !canAskDoubts;
+            el.prevBtn.disabled = busy || !lessonLoaded;
+            el.playBtn.disabled = busy || !lessonLoaded;
+            el.nextBtn.disabled = busy || !lessonLoaded;
+            el.resetBtn.disabled = busy || !lessonLoaded;
+            el.voiceBtn.disabled = busy || !canAskDoubts;
+            el.explainBtn.disabled = busy || !canExplain;
+            // Manual-nav toggle is always usable when not busy; "Explain this
+            // frame" only matters while the current frame still owes an
+            // explanation (doubt not yet enabled for it).
+            el.manualNavBtn.disabled = busy;
+            el.explainFrameBtn.disabled = busy || !lessonLoaded || doubtEnabled;
+
+            el.generateBtn.textContent = generating ? "Generating..." : "Generate";
+            el.askBtn.textContent = mode === "asking" ? "Thinking..." : "Ask";
+            el.explainBtn.textContent = explaining
+                ? "Explaining..."
+                : "Explain Frame";
+            el.manualNavBtn.textContent = manualNavMode ? "Manual nav: On" : "Manual nav: Off";
+            el.questionInput.placeholder = lessonLoaded
+                ? (doubtEnabled ? "Ask a doubt" : "Wait for the explanation to finish")
+                : "Generate or load a lesson first";
+
+            if (busy) {
+                el.lessonStatus.textContent = label;
+                el.lessonStatus.className = "busy";
+                return;
+            }
+
+            if (!lastError) {
+                el.lessonStatus.textContent = lessonLoaded
+                    ? (doubtEnabled ? "Doubt mode ready" : "Explanation mode")
+                    : "No lesson loaded";
+                el.lessonStatus.className = "";
+            }
+        }
+
+        function showStageMessage(message) {
+            el.frameImg.hidden = true;
+            el.emptyState.hidden = false;
+            el.emptyState.className = "stage-note";
+            el.emptyState.textContent = message;
+        }
+
+        function clearLessonView() {
+            overview = null;
+            currentFrame = null;
+            doubtEnabled = false;
+            explanationFrozen = false;
+            voiceExplainPending = false;
+            el.chat.innerHTML = "";
+            el.questionInput.value = "";
+            el.agentDecision.textContent = "Waiting for a lesson.";
+            el.frameTitle.textContent = "Building lesson";
+            el.frameStep.textContent = "Content and visuals are being generated";
+            el.frameConcept.textContent = "concept";
+            el.stateList.innerHTML = "";
+            el.concepts.innerHTML = "";
+            el.frameRail.innerHTML = "";
+            stopVoiceMic();
+            closeVoiceSocket();
+            renderProgress({current: 0, total: 0});
+        }
+
+        function formatApiError(detail) {
+            if (Array.isArray(detail)) {
+                return detail.map((item) => item.msg || JSON.stringify(item)).join(" ");
+            }
+            if (detail && typeof detail === "object") {
+                return detail.message || detail.detail || JSON.stringify(detail);
+            }
+            return String(detail);
+        }
+
+        function normalisePayload(data) {
+            if (data && data.frame) return data;
+            return {frame: data || {}, progress: null};
+        }
+
+        function applyLearningPhase(progress) {
+            if (!progress) return;
+            if (Object.prototype.hasOwnProperty.call(progress, "doubt_enabled")) {
+                doubtEnabled = Boolean(progress.doubt_enabled);
+            }
+        }
+
+        function renderOverview(data) {
+            overview = data.overview || data;
+            renderConcepts();
+            renderRail();
+        }
+
+        function renderConcepts() {
+            el.concepts.innerHTML = "";
+            const concepts = overview && overview.concepts ? overview.concepts : {};
+            Object.entries(concepts).forEach(([concept, count]) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = `${concept} (${count})`;
+                btn.addEventListener("click", () => jumpToConcept(concept));
+                el.concepts.appendChild(btn);
+            });
+        }
+
+        function renderRail() {
+            el.frameRail.innerHTML = "";
+            const frames = overview && overview.frames ? overview.frames : [];
+            frames.forEach((frame, index) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "frame-dot";
+                btn.dataset.frameId = frame.id;
+                btn.innerHTML = `<strong>${index + 1}</strong><span>${escapeHtml(frame.title || frame.concept || "Frame")}</span>`;
+                btn.addEventListener("click", () => loadFrameById(frame.id));
+                el.frameRail.appendChild(btn);
+            });
+        }
+
+        function renderFrame(data) {
+            const payload = normalisePayload(data);
+            const frame = payload.frame || {};
+            if (frame.id === undefined) return;
+
+            applyLearningPhase(payload.progress);
+            currentFrame = frame;
+            lastError = false;
+            el.emptyState.hidden = true;
+            el.frameImg.hidden = false;
+            el.frameImg.src = `${API_BASE}/frames/${sessionId}/${frame.image_path}?v=${cacheToken}${frameSig()}`;
+            el.frameTitle.textContent = frame.title || `Frame ${frame.id + 1}`;
+            el.frameStep.textContent = frame.algorithm_step || "";
+            el.frameConcept.textContent = frame.concept || "concept";
+            el.narration.textContent = frame.narration || "";
+            el.why.textContent = frame.why ? `Why: ${frame.why}` : (frame.teacher_prompt || "");
+
+            renderState(frame.visual_state || frame.array_state || {});
+            renderProgress(payload.progress);
+            markActiveFrame(frame.id);
+        }
+
+        function renderState(state) {
+            el.stateList.innerHTML = "";
+            const entries = flattenState(state).slice(0, 10);
+            if (!entries.length) {
+                const chip = document.createElement("span");
+                chip.className = "chip";
+                chip.textContent = "visual state";
+                el.stateList.appendChild(chip);
+                return;
+            }
+
+            entries.forEach(([key, value]) => {
+                const chip = document.createElement("span");
+                chip.className = "chip";
+                chip.textContent = `${key}: ${value}`;
+                el.stateList.appendChild(chip);
+            });
+        }
+
+        function flattenState(state) {
+            const rows = [];
+            Object.entries(state || {}).forEach(([key, value]) => {
+                if (value === null || value === undefined || value === "") return;
+                if (Array.isArray(value)) {
+                    rows.push([key, value.join(", ")]);
+                } else if (typeof value === "object") {
+                    const text = Object.entries(value)
+                        .slice(0, 4)
+                        .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(",") : JSON.stringify(v)}`)
+                        .join(" ");
+                    if (text) rows.push([key, text]);
+                } else {
+                    rows.push([key, String(value)]);
+                }
+            });
+            return rows;
+        }
+
+        function renderProgress(progress) {
+            if (!progress) return;
+            const total = progress.total || 0;
+            const current = progress.current || 0;
+            el.progress.style.width = total ? `${(current / total) * 100}%` : "0%";
+            el.progressText.textContent = `${current} / ${total}`;
+        }
+
+        function markActiveFrame(frameId) {
+            document.querySelectorAll(".frame-dot").forEach((btn) => {
+                btn.classList.toggle("active", Number(btn.dataset.frameId) === Number(frameId));
+            });
+        }
+
+        async function generateLesson(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.currentTarget !== el.topicForm) return;
+            if (requestMode !== "idle") return;
+            stopPlayback();
+            const topic = el.topicInput.value.trim();
+            if (!topic) return;
+            await startGeneration(topic);
+        }
+
+        // Shared generation pipeline: the topic form and doubt-driven content
+        // rebuilds both run through here.
+        async function startGeneration(topic) {
+            cacheToken = Date.now();
+            suppressAskSubmit = true;
+            clearLessonView();
+            lastError = false;
+            setRequestMode("generating", "Agents are generating the lesson. This can take a minute.");
+            showStageMessage("The backend is running the content and visualization agents. Keep this tab open while the frames are rendered.");
+            el.narration.textContent = "Building the storyboard, writing Python visualization code, and rendering frames.";
+            el.why.textContent = "";
+            el.agentDecision.textContent = "Generating content and visual frames.";
+
+            try {
+                // Start generation (returns job_id immediately)
+                const jobResponse = await api("/generate", {
+                    method: "POST",
+                    body: JSON.stringify({topic}),
+                });
+
+                const jobId = jobResponse.job_id;
+                console.log('[Generation] Job started:', jobId);
+
+                // Poll for job completion
+                const result = await pollJobStatus(jobId);
+
+                // Job completed successfully
+                renderOverview(result);
+                // Authorize <img> frame loads for this session before rendering.
+                await ensureFrameToken(true);
+                const frameData = await api("/frame/current");
+                renderFrame(frameData);
+                el.agentDecision.textContent = "Opening explanation is running before doubt mode starts.";
+                addMessage(`Lesson ready for "${topic}" with ${result.total_frames} visual frames.`, "system");
+                await completeOpeningExplanation();
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                setRequestMode("idle");
+                suppressAskSubmit = false;
+            }
+        }
+
+        async function pollJobStatus(jobId) {
+            const pollInterval = 2000; // Poll every 2 seconds
+            const maxAttempts = 180; // 6 minutes max (180 * 2s = 360s)
+            let attempts = 0;
+
+            while (attempts < maxAttempts) {
+                try {
+                    const job = await api(`/job/${jobId}`);
+
+                    console.log('[Job Poll]', job.status, job.progress + '%', job.message);
+
+                    // Update UI with progress
+                    if (job.progress !== undefined) {
+                        const progressText = `${job.message} (${job.progress}%)`;
+                        setRequestMode("generating", progressText);
+                        el.agentDecision.textContent = job.message;
+                    }
+
+                    // Check if job is complete
+                    if (job.status === 'completed') {
+                        console.log('[Job Poll] Completed!');
+                        return job.result;
+                    }
+
+                    // Check if job failed
+                    if (job.status === 'failed') {
+                        throw new Error(job.error || 'Generation failed');
+                    }
+
+                    // Check if job was cancelled
+                    if (job.status === 'cancelled') {
+                        throw new Error('Generation was cancelled');
+                    }
+
+                    // Wait before next poll
+                    await new Promise(resolve => setTimeout(resolve, pollInterval));
+                    attempts++;
+
+                } catch (err) {
+                    // If it's a 404, job might have expired
+                    if (err.message.includes('404') || err.message.includes('not found')) {
+                        throw new Error('Job expired or not found. Please try again.');
+                    }
+                    throw err;
+                }
+            }
+
+            throw new Error('Generation timeout. Please try again.');
+        }
+
+        async function loadExisting() {
+            if (requestMode !== "idle") return;
+            stopPlayback();
+            cacheToken = Date.now();
+            suppressAskSubmit = true;
+            clearLessonView();
+            lastError = false;
+            setRequestMode("loading", "Loading existing lesson");
+            try {
+                const data = await api("/init", {method: "POST"});
+                renderOverview(data);
+                await ensureFrameToken(true);
+                const frameData = await api("/frame/current");
+                renderFrame(frameData);
+                el.agentDecision.textContent = "Opening explanation is running before doubt mode starts.";
+                await completeOpeningExplanation();
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                suppressAskSubmit = false;
+                setRequestMode("idle");
+            }
+        }
+
+        function clearRegenBanner() {
+            const existing = document.getElementById("regenBanner");
+            if (existing) existing.remove();
+        }
+
+        function showRegenBanner(topic) {
+            clearRegenBanner();
+            const lessonPanel = document.querySelector(".lesson") || el.frameImg.parentElement;
+            const banner = document.createElement("div");
+            banner.id = "regenBanner";
+            banner.className = "regen-banner";
+            banner.innerHTML =
+                `<span>This lesson's frames are no longer on the server ` +
+                `(they expire / are cleared on redeploy). Regenerate it to view again.</span>`;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "primary";
+            btn.textContent = "Regenerate this lesson";
+            btn.addEventListener("click", () => {
+                clearRegenBanner();
+                el.topicInput.value = topic || el.topicInput.value;
+                // Reuse the existing generation flow; frames re-render into the
+                // SAME session id, so the saved lesson is restored in place.
+                el.topicForm.requestSubmit
+                    ? el.topicForm.requestSubmit()
+                    : el.topicForm.dispatchEvent(new Event("submit", {cancelable: true}));
+            });
+            banner.appendChild(btn);
+            if (lessonPanel && lessonPanel.prepend) {
+                lessonPanel.prepend(banner);
+            }
+        }
+
+        async function resumeSession(targetSessionId, topic) {
+            if (requestMode !== "idle") return;
+            stopPlayback();
+            clearRegenBanner();
+
+            // Switch the active session to the one being resumed. This is essential:
+            // renderFrame builds the image URL from sessionId, and all API calls
+            // send it as X-Session-ID.
+            sessionId = targetSessionId;
+            localStorage.setItem("dsarunway_session_id", sessionId);
+
+            cacheToken = Date.now();
+            suppressAskSubmit = true;
+            clearLessonView();
+            lastError = false;
+            setRequestMode("loading", "Resuming lesson...");
+            try {
+                const data = await api(`/session/${targetSessionId}/resume`, {method: "POST"});
+
+                if (data.needs_regenerate) {
+                    setRequestMode("idle");
+                    el.topicInput.value = data.topic || topic || "";
+                    showStageMessage("This lesson needs to be regenerated.");
+                    el.agentDecision.textContent = "Frames missing - regenerate to continue.";
+                    showRegenBanner(data.topic || topic);
+                    return;
+                }
+
+                renderOverview(data);
+                // sessionId just changed to the resumed session - force a fresh
+                // token bound to it (any cached token is for the previous session).
+                await ensureFrameToken(true);
+                const frameData = await api("/frame/current");
+                renderFrame(frameData);
+                el.agentDecision.textContent = "Resumed. Opening explanation is running before doubt mode starts.";
+                addMessage(`Resumed "${data.topic || topic}" with ${data.total_frames} frames.`, "system");
+                await completeOpeningExplanation();
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                suppressAskSubmit = false;
+                if (requestMode !== "idle") setRequestMode("idle");
+            }
+        }
+
+        // In auto mode, explain a frame the first time it is reached. The
+        // backend has already told us (via progress.doubt_enabled, synced by
+        // renderFrame) whether this frame was explained before, so doubtEnabled
+        // is false exactly when an explanation is still owed.
+        async function maybeAutoExplain() {
+            if (manualNavMode || !currentFrame || doubtEnabled || requestMode !== "idle") return;
+            await completeOpeningExplanation();
+        }
+
+        async function nextFrame() {
+            if (requestMode !== "idle" || !currentFrame) return;
+            const data = await api("/frame/next", {method: "POST"});
+            renderFrame(data);
+            await maybeAutoExplain();
+        }
+
+        async function prevFrame() {
+            if (requestMode !== "idle" || !currentFrame) return;
+            const data = await api("/frame/prev", {method: "POST"});
+            renderFrame(data);
+            await maybeAutoExplain();
+        }
+
+        async function loadFrameById(frameId) {
+            if (requestMode !== "idle") return;
+            stopPlayback();
+            const data = await api(`/frame/${frameId}`);
+            renderFrame(data);
+            await maybeAutoExplain();
+        }
+
+        async function jumpToConcept(concept) {
+            if (requestMode !== "idle") return;
+            stopPlayback();
+            const data = await api(`/jump/${encodeURIComponent(concept)}`, {method: "POST"});
+            renderFrame(data);
+            addMessage(`Jumped to ${concept}.`, "agent");
+            await maybeAutoExplain();
+        }
+
+        function togglePlay() {
+            if (requestMode !== "idle" || !currentFrame) return;
+            if (playing) {
+                stopPlayback();
+                return;
+            }
+            playing = true;
+            el.playBtn.textContent = "||";
+            playTimer = setInterval(async () => {
+                // Skip ticks while a frame is auto-explaining (requestMode busy)
+                // so we don't misread "didn't advance" as "reached the end".
+                if (requestMode !== "idle") return;
+                try {
+                    const before = currentFrame ? currentFrame.id : null;
+                    await nextFrame();
+                    if (requestMode === "idle" && currentFrame && before === currentFrame.id) stopPlayback();
+                } catch (err) {
+                    stopPlayback();
+                    showError(err.message);
+                }
+            }, 2400);
+        }
+
+        function stopPlayback() {
+            playing = false;
+            el.playBtn.textContent = ">";
+            if (playTimer) clearInterval(playTimer);
+            playTimer = null;
+        }
+
+        async function resetLesson() {
+            if (requestMode !== "idle") return;
+            stopPlayback();
+            try {
+                const data = await api("/frame/0");
+                renderFrame(data);
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        async function completeOpeningExplanation() {
+            if (!currentFrame) return;
+            setRequestMode("explaining", "Explanation agent is explaining this frame");
+            try {
+                const data = await api("/explain/current", {method: "POST"});
+                renderFrame(data);
+                const explanation = data.explanation || currentFrame.narration || "";
+                el.narration.textContent = explanation;
+                el.why.textContent = currentFrame.why
+                    ? `Why: ${currentFrame.why}`
+                    : (currentFrame.teacher_prompt || "");
+                doubtEnabled = true;
+                explanationFrozen = true;
+                el.agentDecision.textContent = "Explanation complete. Ask a doubt or move to another frame.";
+                addMessage("Explanation complete. Doubt asking is now enabled for this frame.", "system");
+            } catch (err) {
+                doubtEnabled = true;
+                explanationFrozen = false;
+                el.agentDecision.textContent = "Doubt mode is active using the frame narration.";
+                addMessage(`Explanation could not finish: ${err.message}`, "agent");
+            } finally {
+                setRequestMode("idle");
+            }
+        }
+
+        async function askQuestion(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            if (event.currentTarget !== el.askForm) return;
+            if (suppressAskSubmit || requestMode !== "idle" || !overview || !currentFrame || !doubtEnabled) return;
+            const question = el.questionInput.value.trim();
+            if (!question) return;
+
+            stopPlayback();
+            el.questionInput.value = "";
+            addMessage(question, "user");
+            el.agentDecision.textContent = "Thinking about the best frame...";
+            lastError = false;
+            setRequestMode("asking", "Teacher agent is answering");
+            try {
+                const data = await api("/ask", {
+                    method: "POST",
+                    body: JSON.stringify({question}),
+                });
+                // /ask answers with { action, reply, frame, progress } - reply
+                // carries the teacher's answer text.
+                if (data.requires_rebuild) {
+                    // Content-change request: rebuild the lesson in this
+                    // session with the change folded into the topic.
+                    stopPlayback();
+                    const change = data.change_request || question;
+                    const baseTopic = (overview && overview.topic) || el.topicInput.value || "the same topic";
+                    el.topicInput.value = `${baseTopic} (${change})`;
+                    addMessage(`Rebuilding the lesson with your change: "${change}". This can take a minute.`, "system");
+                    await startGeneration(el.topicInput.value);
+                    return;
+                }
+                const explanation = data.reply || data.explanation || "Here is the explanation for this frame.";
+                renderFrame(data);
+                el.agentDecision.textContent = typeof data.action === "string"
+                    ? `Action: ${data.action}`
+                    : ((data.action && data.action.reason) || "Answered.");
+                el.narration.textContent = explanation;
+                if (data.frame && data.frame.title) {
+                    el.why.textContent = `Now showing: ${data.frame.title}. ${data.frame.why || data.frame.teacher_prompt || ""}`.trim();
+                }
+                addMessage(explanation, "agent");
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                setRequestMode("idle");
+            }
+        }
+
+        function updateVoiceStatus(message, live = false) {
+            el.voiceStatus.textContent = message;
+            el.voiceStatus.className = live ? "small voice-live" : "small";
+        }
+
+        // Speaks the teacher's reply with the browser's built-in speech
+        // synthesis. Mic capture is paused while
+        // speaking so recognition does not transcribe the teacher's own voice.
+        function speakText(text) {
+            if (!("speechSynthesis" in window) || !text) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1;
+                utterance.onstart = () => stopSpeechRecognition();
+                utterance.onend = () => {
+                    if (voiceMicActive) startSpeechRecognition();
+                };
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                // Speech synthesis is best-effort.
+            }
+        }
+
+        function cancelSpeech() {
+            if ("speechSynthesis" in window) {
+                try { window.speechSynthesis.cancel(); } catch (err) { /* ignore */ }
+            }
+        }
+
+        async function ensureAudioContext() {
+            if (!audioContext) {
+                audioContext = new AudioContext();
+            }
+            if (audioContext.state === "suspended") {
+                await audioContext.resume();
+            }
+            return audioContext;
+        }
+
+        function voiceSocketUrl() {
+            const base = new URL(API_BASE || window.location.origin, window.location.origin);
+            base.protocol = base.protocol === "https:" ? "wss:" : "ws:";
+            base.pathname = "/voice/session";
+            // The backend authorizes owned sessions by this token (WS can't send
+            // an Authorization header). Anonymous sessions ignore it.
+            let search = `?session_id=${encodeURIComponent(sessionId)}`;
+            if (authToken) {
+                search += `&token=${encodeURIComponent(authToken)}`;
+            }
+            base.search = search;
+            base.hash = "";
+            return base.toString();
+        }
+
+        async function ensureVoiceSocket() {
+            // Ensure we have a valid session before opening WebSocket
+            if (!sessionId) {
+                await createSession();
+            }
+
+            if (voiceSocket && voiceSocket.readyState === WebSocket.OPEN && voiceSocketReady) {
+                return voiceSocket;
+            }
+
+            if (voiceSocket && voiceSocket.readyState === WebSocket.CONNECTING) {
+                return new Promise((resolve, reject) => {
+                    voiceSocket.addEventListener("open", () => resolve(voiceSocket), {once: true});
+                    voiceSocket.addEventListener("error", reject, {once: true});
+                });
+            }
+
+            voiceLastError = "";
+            updateVoiceStatus("Connecting voice teacher...");
+            // Refresh the access token first: the WS URL embeds it for ownership
+            // checks and (unlike api()) a socket can't transparently retry on 401.
+            if (authToken) {
+                await refreshAuthToken();
+            }
+            voiceSocket = new WebSocket(voiceSocketUrl());
+            voiceSocket.binaryType = "arraybuffer";
+            voiceSocketReady = false;
+
+            voiceSocket.addEventListener("message", handleVoiceMessage);
+            voiceSocket.addEventListener("close", () => {
+                voiceSocketReady = false;
+                if (voiceMicActive) stopVoiceMic();
+                if (!voiceLastError) {
+                    updateVoiceStatus("Voice off");
+                }
+            });
+            voiceSocket.addEventListener("error", () => {
+                voiceSocketReady = false;
+                voiceLastError = "Voice connection failed";
+                updateVoiceStatus(voiceLastError);
+            });
+
+            return new Promise((resolve, reject) => {
+                voiceSocket.addEventListener("open", () => resolve(voiceSocket), {once: true});
+                voiceSocket.addEventListener("error", reject, {once: true});
+            });
+        }
+
+        async function waitForVoiceReady(timeoutMs = 12000) {
+            if (voiceSocketReady) return;
+
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => {
+                    cleanup();
+                    reject(new Error(voiceLastError || "Voice teacher did not become ready."));
+                }, timeoutMs);
+
+                function cleanup() {
+                    clearTimeout(timeout);
+                    if (!voiceSocket) return;
+                    voiceSocket.removeEventListener("message", onMessage);
+                    voiceSocket.removeEventListener("close", onClose);
+                    voiceSocket.removeEventListener("error", onError);
+                }
+
+                function onMessage(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.type === "ready") {
+                            cleanup();
+                            resolve();
+                        } else if (data.type === "error") {
+                            cleanup();
+                            reject(new Error(data.message || "Voice session failed."));
+                        }
+                    } catch (err) {
+                        // Ignore non-JSON voice payloads.
+                    }
+                }
+
+                function onClose() {
+                    cleanup();
+                    reject(new Error(voiceLastError || "Voice connection closed before it was ready."));
+                }
+
+                function onError() {
+                    cleanup();
+                    reject(new Error(voiceLastError || "Voice connection failed."));
+                }
+
+                voiceSocket.addEventListener("message", onMessage);
+                voiceSocket.addEventListener("close", onClose);
+                voiceSocket.addEventListener("error", onError);
+            });
+        }
+
+        async function handleVoiceMessage(event) {
+            let data = null;
+            try {
+                data = JSON.parse(event.data);
+            } catch (err) {
+                return;
+            }
+
+            if (data.type === "audio" && data.data) {
+                await playPcm16(base64ToArrayBuffer(data.data), sampleRateFromMime(data.mime_type));
+                return;
+            }
+
+            if (data.type === "teacher_text") {
+                voiceBusy = false;
+                // Navigation answers arrive with the frame to show.
+                if (data.frame) {
+                    renderFrame(data.frame);
+                }
+                const text = data.text || "";
+                if (text) {
+                    el.narration.textContent = text;
+                    el.agentDecision.textContent = "Voice teacher answered.";
+                    addMessage(text, "agent");
+                    speakText(text);
+                    updateVoiceStatus(voiceMicActive ? "Listening. Ask your doubt by speaking." : "Voice teacher ready", true);
+                }
+                return;
+            }
+
+            if (data.type === "ready") {
+                voiceSocketReady = true;
+                voiceBusy = false;
+                voiceLastError = "";
+                updateVoiceStatus(`${data.message || "Voice teacher ready"} ${data.model || ""}`.trim(), true);
+                return;
+            }
+
+            if (data.type === "error") {
+                voiceSocketReady = false;
+                voiceBusy = false;
+                voiceLastError = data.message || "Voice error";
+                stopVoiceMic();
+                updateVoiceStatus(voiceLastError);
+                return;
+            }
+
+            if (data.type === "transcript" && data.text) {
+                el.agentDecision.textContent = `Heard: ${data.text}`;
+                return;
+            }
+
+            if (data.type === "frame") {
+                if (data.payload && data.payload.lesson_updated) {
+                    cacheToken = Date.now();
+                }
+                if (data.payload && data.payload.overview) {
+                    renderOverview({overview: data.payload.overview});
+                }
+                renderFrame(data.payload);
+                const action = data.action || {};
+                el.agentDecision.textContent = action.reason || "Voice doubt answered on the relevant frame.";
+                updateVoiceStatus("Answering on the relevant frame...", true);
+                return;
+            }
+
+            if (data.type === "interrupted") {
+                playbackTime = audioContext ? audioContext.currentTime : 0;
+                updateVoiceStatus("Interrupted. Listening...", true);
+                return;
+            }
+
+            if (data.type === "turn_complete") {
+                voiceBusy = false;
+                if (voiceExplainPending) {
+                    voiceExplainPending = false;
+                    explanationFrozen = true;
+                    doubtEnabled = true;
+                    setRequestMode("idle");
+                    el.agentDecision.textContent = "Explanation complete. Ask a doubt or move to another frame.";
+                }
+                updateVoiceStatus(voiceMicActive ? "Listening. Ask your doubt by speaking." : "Voice teacher ready", true);
+            }
+        }
+
+        function sendVoiceEvent(payload) {
+            if (!voiceSocketReady || !voiceSocket || voiceSocket.readyState !== WebSocket.OPEN) return;
+            if (payload.speak || payload.type === "explain_frame" || payload.type === "text_doubt" || payload.type === "audio_end") {
+                voiceBusy = true;
+                updateVoiceStatus("Voice teacher is thinking...", true);
+            }
+            voiceSocket.send(JSON.stringify(payload));
+        }
+
+        async function explainCurrentFrame() {
+            if (!currentFrame) return;
+            await ensureAudioContext();
+            await ensureVoiceSocket();
+            await waitForVoiceReady();
+            voiceExplainPending = true;
+            sendVoiceEvent({type: "explain_frame", frame_id: currentFrame.id});
+            updateVoiceStatus("Explaining current frame...", true);
+        }
+
+        async function toggleVoiceMic() {
+            if (voiceMicActive) {
+                stopVoiceMic();
+                return;
+            }
+            await startVoiceMic();
+        }
+
+        async function startVoiceMic() {
+            if (!currentFrame) return;
+            await ensureAudioContext();
+            await ensureVoiceSocket();
+            await waitForVoiceReady();
+
+            if (supportsSpeechRecognition()) {
+                voiceMicActive = true;
+                el.voiceBtn.textContent = "Stop Voice";
+                updateVoiceStatus("Listening. Ask your doubt by speaking.", true);
+                startSpeechRecognition();
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateVoiceStatus("Microphone is not available in this browser");
+                return;
+            }
+
+            micStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    channelCount: 1,
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                },
+            });
+
+            micSource = audioContext.createMediaStreamSource(micStream);
+            micProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+            micProcessor.onaudioprocess = (event) => {
+                if (!voiceSocketReady || !voiceSocket || voiceSocket.readyState !== WebSocket.OPEN) return;
+                const input = event.inputBuffer.getChannelData(0);
+                const output = event.outputBuffer.getChannelData(0);
+                output.fill(0);
+                const downsampled = downsampleTo16Khz(input, audioContext.sampleRate);
+                const pcm = floatToPcm16(downsampled);
+                voiceSocket.send(JSON.stringify({
+                    type: "audio",
+                    mime_type: "audio/pcm;rate=16000",
+                    data: arrayBufferToBase64(pcm),
+                }));
+            };
+
+            micSource.connect(micProcessor);
+            micProcessor.connect(audioContext.destination);
+            voiceMicActive = true;
+            rawMicStreaming = true;
+            el.voiceBtn.textContent = "Stop Voice";
+            updateVoiceStatus("Listening. Ask your doubt by speaking.", true);
+            startSpeechRecognition();
+        }
+
+        function stopVoiceMic() {
+            stopSpeechRecognition();
+            cancelSpeech();
+            if (rawMicStreaming && voiceSocketReady) {
+                sendVoiceEvent({type: "audio_end"});
+            }
+            if (micProcessor) {
+                micProcessor.disconnect();
+                micProcessor.onaudioprocess = null;
+            }
+            if (micSource) {
+                micSource.disconnect();
+            }
+            if (micStream) {
+                micStream.getTracks().forEach((track) => track.stop());
+            }
+
+            micProcessor = null;
+            micSource = null;
+            micStream = null;
+            voiceMicActive = false;
+            rawMicStreaming = false;
+            el.voiceBtn.textContent = "Start Voice";
+            if (voiceSocketReady) {
+                updateVoiceStatus("Voice teacher ready", true);
+            }
+        }
+
+        function startSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            speechRecognition = new SpeechRecognition();
+            speechRecognition.continuous = true;
+            speechRecognition.interimResults = true;
+            speechRecognition.lang = "en-US";
+
+            speechRecognition.onresult = (event) => {
+                let finalText = "";
+                let interimText = "";
+
+                for (let i = event.resultIndex; i < event.results.length; i += 1) {
+                    const text = event.results[i][0].transcript.trim();
+                    if (event.results[i].isFinal) {
+                        finalText += `${text} `;
+                    } else {
+                        interimText += `${text} `;
+                    }
+                }
+
+                if (interimText.trim()) {
+                    el.agentDecision.textContent = `Heard: ${interimText.trim()}`;
+                }
+
+                const question = finalText.trim();
+                if (question) {
+                    el.agentDecision.textContent = `Heard: ${question}`;
+                    sendVoiceEvent({type: "text_doubt", question});
+                }
+            };
+
+            speechRecognition.onend = () => {
+                if (voiceMicActive) {
+                    try {
+                        speechRecognition.start();
+                    } catch (err) {
+                        updateVoiceStatus("Listening through Gemini audio stream", true);
+                    }
+                }
+            };
+
+            try {
+                speechRecognition.start();
+            } catch (err) {
+                speechRecognition = null;
+            }
+        }
+
+        function supportsSpeechRecognition() {
+            return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+        }
+
+        function stopSpeechRecognition() {
+            if (!speechRecognition) return;
+            speechRecognition.onend = null;
+            try {
+                speechRecognition.stop();
+            } catch (err) {
+                // Speech recognition may already be stopped.
+            }
+            speechRecognition = null;
+        }
+
+        function closeVoiceSocket() {
+            cancelSpeech();
+            if (voiceSocket) {
+                voiceSocket.close();
+            }
+            voiceSocket = null;
+            voiceSocketReady = false;
+            voiceLastError = "";
+            updateVoiceStatus("Voice off");
+        }
+
+        function downsampleTo16Khz(input, sourceRate) {
+            const targetRate = 16000;
+            if (sourceRate === targetRate) return input;
+
+            const ratio = sourceRate / targetRate;
+            const length = Math.floor(input.length / ratio);
+            const result = new Float32Array(length);
+
+            for (let i = 0; i < length; i += 1) {
+                const start = Math.floor(i * ratio);
+                const end = Math.min(Math.floor((i + 1) * ratio), input.length);
+                let sum = 0;
+                for (let j = start; j < end; j += 1) {
+                    sum += input[j];
+                }
+                result[i] = sum / Math.max(1, end - start);
+            }
+
+            return result;
+        }
+
+        function floatToPcm16(input) {
+            const output = new Int16Array(input.length);
+            for (let i = 0; i < input.length; i += 1) {
+                const sample = Math.max(-1, Math.min(1, input[i]));
+                output[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+            }
+            return output.buffer;
+        }
+
+        function arrayBufferToBase64(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let binary = "";
+            for (let i = 0; i < bytes.length; i += 1) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToArrayBuffer(value) {
+            const binary = atob(value);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < bytes.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function sampleRateFromMime(mimeType) {
+            const match = String(mimeType || "").match(/rate=(\d+)/);
+            return match ? Number(match[1]) : 24000;
+        }
+
+        async function playPcm16(arrayBuffer, sampleRate) {
+            const ctx = await ensureAudioContext();
+            const samples = new Int16Array(arrayBuffer);
+            const audioBuffer = ctx.createBuffer(1, samples.length, sampleRate);
+            const channel = audioBuffer.getChannelData(0);
+
+            for (let i = 0; i < samples.length; i += 1) {
+                channel[i] = samples[i] / 32768;
+            }
+
+            const source = ctx.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(ctx.destination);
+
+            const startAt = Math.max(ctx.currentTime + 0.02, playbackTime);
+            source.start(startAt);
+            playbackTime = startAt + audioBuffer.duration;
+        }
+
+        function addMessage(text, sender) {
+            const msg = document.createElement("div");
+            msg.className = `msg ${sender}`;
+            msg.textContent = text;
+            el.chat.appendChild(msg);
+            el.chat.scrollTop = el.chat.scrollHeight;
+        }
+
+        function showError(message) {
+            lastError = true;
+            el.lessonStatus.textContent = message;
+            el.lessonStatus.className = "error";
+            addMessage(message, "agent");
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        el.topicForm.addEventListener("submit", generateLesson);
+        document.querySelectorAll(".prompt-chip").forEach((chip) => {
+            chip.addEventListener("click", () => {
+                const topic = chip.textContent.trim();
+                el.topicInput.value = `Explain ${topic} with a visual example`;
+                el.topicInput.focus();
+            });
+        });
+        el.loadBtn.addEventListener("click", loadExisting);
+        el.prevBtn.addEventListener("click", () => {
+            stopPlayback();
+            prevFrame().catch((err) => showError(err.message));
+        });
+        el.nextBtn.addEventListener("click", () => {
+            stopPlayback();
+            nextFrame().catch((err) => showError(err.message));
+        });
+        el.playBtn.addEventListener("click", togglePlay);
+
+        // Auth gate buttons: the primary path starts Google sign-up; the ghosted
+        // link dismisses the gate and continues in anonymous guest mode.
+        el.gateLoginBtn.addEventListener("click", async () => {
+            el.gateError.hidden = true;
+            try {
+                await loginWithGoogle();
+            } catch (err) {
+                el.gateError.textContent = err.message || "Could not start Google sign-in.";
+                el.gateError.hidden = false;
+            }
+        });
+        el.gateGuestBtn.addEventListener("click", () => enterGuestMode(true));
+
+        // Initialize session on page load (after the gate is resolved)
+        (async function initializeApp() {
+            try {
+                // Initialise auth first so the gate can decide whether to stay up
+                // and the bearer token is attached to session creation.
+                await initAuth();
+                if (gateIsOpen()) return; // waiting for sign-in / guest choice
+                await startAppSession();
+            } catch (error) {
+                console.error('[App] Session initialization failed:', error);
+                // Fail open: never leave a visitor stuck behind the gate because
+                // of a transient auth error - continue anonymously (api()
+                // creates the session on demand).
+                hideGate();
+                startAppSession();
+            }
+        })();
+        el.resetBtn.addEventListener("click", resetLesson);
+        el.voiceBtn.addEventListener("click", () => {
+            toggleVoiceMic().catch((err) => updateVoiceStatus(err.message || "Voice failed"));
+        });
+        el.explainBtn.addEventListener("click", () => {
+            explainCurrentFrame().catch((err) => updateVoiceStatus(err.message || "Voice failed"));
+        });
+        el.manualNavBtn.addEventListener("click", () => {
+            manualNavMode = !manualNavMode;
+            addMessage(
+                manualNavMode
+                    ? "Manual navigation on. Frames won't auto-explain; use \"Explain this frame\" when you want one."
+                    : "Auto mode on. New frames will explain automatically.",
+                "system",
+            );
+            setRequestMode(requestMode);
+        });
+        el.explainFrameBtn.addEventListener("click", () => {
+            completeOpeningExplanation().catch((err) => showError(err.message));
+        });
+        el.askForm.addEventListener("submit", askQuestion);
+
+        setRequestMode("idle");
+    </script>
+</body>
+</html>
